@@ -1,0 +1,30 @@
+# Общая точка входа для всех моделей.
+#
+# Модель выбирается группой experiment — она переключает model/dataset/trainer
+# одним ключом, поэтому можно свипать несколько моделей за один запуск:
+#   python train.py experiment=wdr
+#   python train.py -m experiment=deeptte,gridlstm,murat,wdr city=harbin
+#
+# Группы ниже перечислены до experiment, иначе override /model в нём не сработает.
+defaults:
+  - model: murat
+  - dataset: murat
+  - trainer: murat
+  - experiment: murat
+  - _self_
+
+city: beijing        # общий для всех групп: dataset берёт его через ${city}
+seed: 12
+device: auto
+hydra:
+  run:
+    dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}_${model.name}_${city}
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.num}_${model.name}_${city}
+  job_logging:
+    formatters:
+      simple:
+        # к каждой строке train.log добавляем модель — логи разных джобов
+        # часто читают вперемешку (grep по всему свипу)
+        format: '[%(asctime)s][${model.name}][%(levelname)s] - %(message)s'

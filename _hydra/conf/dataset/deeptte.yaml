@@ -1,0 +1,2 @@
+base_dir: /home/jupyter/project/Baselines/DeepTTE
+data_dir: ${.base_dir}/deeptte_data_${city}

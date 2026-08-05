@@ -1,0 +1,5 @@
+# @package _global_
+defaults:
+  - override /model: deeptte
+  - override /dataset: deeptte
+  - override /trainer: deeptte

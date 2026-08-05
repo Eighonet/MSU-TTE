@@ -1,0 +1,8 @@
+name: deeptte
+kernel_size: 3
+num_filter: 32
+num_final_fcs: 3
+final_fc_size: 128
+pooling_method: attention
+alpha: 0.3          # вес local loss в общем лоссе (используется и моделью, и train loop)
+repo_dir: /home/jupyter/project/Baselines/DeepTTE

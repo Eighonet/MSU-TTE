@@ -1,0 +1,31 @@
+# @package _global_
+# Optuna-поиск для DeepTTE: свёрточная часть + вес local loss.
+#
+# Запуск:
+#   python train.py experiment=deeptte +hparams_search=deeptte_optuna -m
+#
+# Каждый триал пишет в свою папку multirun/<date>/<time>/<N>/ — там лежат
+# .hydra/config.yaml (полный набор гиперпараметров), training_log.txt и
+# best_metric.json. Веса не сохраняются, пока не передать
+# trainer.save_checkpoints=true.
+
+defaults:
+  - override /hydra/sweeper: optuna
+
+hydra:
+  sweeper:
+    direction: minimize     # run() возвращает val MAE (у DeepTTE — в минутах)
+    study_name: deeptte_conv_alpha
+    n_trials: 20
+    n_jobs: 1
+    sampler:
+      _target_: optuna.samplers.TPESampler
+      seed: 12
+
+    params:
+      model.kernel_size: choice(2, 3, 4)
+      model.num_filter: choice(16, 32, 64)
+      model.num_final_fcs: choice(2, 3, 4)
+      model.final_fc_size: choice(64, 128, 256)
+      model.alpha: choice(0.1, 0.3, 0.5)       # вес local loss в общем лоссе
+      trainer.lr: choice(1e-4, 3e-4, 1e-3)

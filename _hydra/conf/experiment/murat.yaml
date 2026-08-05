@@ -1,0 +1,5 @@
+# @package _global_
+defaults:
+  - override /model: murat
+  - override /dataset: murat
+  - override /trainer: murat

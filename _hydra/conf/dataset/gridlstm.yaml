@@ -1,0 +1,7 @@
+base_dir: /home/jupyter/datasets
+# у GridLSTM папка/имя файла с заглавной буквы — выводим из общего ${city}
+# резолвером capitalize (регистрируется в train.py)
+city_cap: ${capitalize:${city}}
+data_path: ${.base_dir}/${.city_cap}/${.city_cap}_matched_trips.csv
+max_seq_len: 64
+train_ratio: 0.7

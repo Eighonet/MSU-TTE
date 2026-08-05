@@ -1,0 +1,3 @@
+base_dir: /home/jupyter/project/Baselines/WDR
+data_dir: ${.base_dir}/wdr_data_${city}
+val_split: 0.3

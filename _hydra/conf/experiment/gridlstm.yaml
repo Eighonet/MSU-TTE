@@ -1,0 +1,5 @@
+# @package _global_
+defaults:
+  - override /model: gridlstm
+  - override /dataset: gridlstm
+  - override /trainer: gridlstm

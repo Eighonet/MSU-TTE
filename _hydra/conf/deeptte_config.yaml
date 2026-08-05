@@ -1,0 +1,8 @@
+# Обёртка над conf/config.yaml для обратной совместимости:
+#   python train.py --config-name deeptte_config
+# эквивалентно
+#   python train.py experiment=deeptte
+# Единственный источник правды — conf/config.yaml + conf/experiment/deeptte.yaml.
+defaults:
+  - config
+  - override /experiment: deeptte

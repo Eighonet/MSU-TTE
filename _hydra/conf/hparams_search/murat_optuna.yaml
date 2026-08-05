@@ -1,0 +1,29 @@
+# @package _global_
+# Optuna-поиск для MURAT: hidden_dim и num_res_blocks.
+#
+# Запуск:
+#   python train.py experiment=murat +hparams_search=murat_optuna -m
+#
+# Каждый триал автоматически пишет чекпоинт в свою собственную папку
+# (multirun/<date>/<time>/<N>/checkpoints/), потому что trainer.save_dir
+# завязан на ${hydra:runtime.output_dir} — триалы больше не перезаписывают
+# best_model.pth друг друга.
+
+defaults:
+  - override /hydra/sweeper: optuna
+
+hydra:
+  sweeper:
+    direction: minimize     # run() возвращает val_mae — чем меньше, тем лучше
+    study_name: murat_hidden_resblocks
+    n_trials: 20
+    n_jobs: 8                # >1 запускает триалы параллельно — см. предупреждение ниже
+    sampler:
+      _target_: optuna.samplers.TPESampler
+      seed: 12
+
+    params:
+      model.hidden_dim: choice(512, 768, 1024, 1536, 2048)
+      model.num_res_blocks: choice(2, 3, 4, 5, 6)
+      model.lambda_s: choice(1e-5, 1e-4, 1e-3)          # вес spatial Laplacian penalty в лоссе
+      model.lambda_t: choice(1e-5, 1e-4, 1e-3)

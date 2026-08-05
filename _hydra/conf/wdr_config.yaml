@@ -1,0 +1,8 @@
+# Обёртка над conf/config.yaml для обратной совместимости:
+#   python train.py --config-name wdr_config
+# эквивалентно
+#   python train.py experiment=wdr
+# Единственный источник правды — conf/config.yaml + conf/experiment/wdr.yaml.
+defaults:
+  - config
+  - override /experiment: wdr

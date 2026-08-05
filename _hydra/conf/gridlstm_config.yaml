@@ -1,0 +1,8 @@
+# Обёртка над conf/config.yaml для обратной совместимости:
+#   python train.py --config-name gridlstm_config
+# эквивалентно
+#   python train.py experiment=gridlstm
+# Единственный источник правды — conf/config.yaml + conf/experiment/gridlstm.yaml.
+defaults:
+  - config
+  - override /experiment: gridlstm

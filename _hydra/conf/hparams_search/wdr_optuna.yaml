@@ -1,0 +1,31 @@
+# @package _global_
+# Optuna-поиск для WDR: recurrent-часть (Wide и Deep входы задаются формой
+# данных и гиперпараметрами не являются — см. комментарий в conf/model/wdr.yaml).
+#
+# Запуск:
+#   python train.py experiment=wdr +hparams_search=wdr_optuna -m
+#
+# Каждый триал пишет в свою папку multirun/<date>/<time>/<N>/ — там лежат
+# .hydra/config.yaml (полный набор гиперпараметров), training_log.txt и
+# best_metric.json. Веса не сохраняются, пока не передать
+# trainer.save_checkpoints=true.
+
+defaults:
+  - override /hydra/sweeper: optuna
+
+hydra:
+  sweeper:
+    direction: minimize     # run() возвращает val MAE в секундах
+    study_name: wdr_lstm_shape
+    n_trials: 20
+    n_jobs: 1
+    sampler:
+      _target_: optuna.samplers.TPESampler
+      seed: 12
+
+    params:
+      model.lstm_hidden_size: choice(50, 100, 200, 300)
+      model.lstm_num_layers: choice(1, 2, 3)
+      model.bidirectional: choice(true, false)
+      trainer.lr: choice(1e-4, 3e-4, 1e-3)
+      trainer.batch_size: choice(32, 64, 128)

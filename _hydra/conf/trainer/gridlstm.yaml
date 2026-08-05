@@ -1,0 +1,12 @@
+epochs: 25
+batch_size: 64
+lr: 1e-3
+save_dir: ${hydra:runtime.output_dir}/checkpoints
+# Веса моделей по умолчанию не пишутся — в папке запуска остаются только
+# гиперпараметры (.hydra/config.yaml), training_log.txt и графики.
+save_checkpoints: false
+# Сколько эпох ждать улучшения val MAE перед остановкой. 0 или null — не останавливаться.
+early_stopping_patience: 10
+# Насколько должен упасть val MAE, чтобы считаться улучшением (в секундах).
+# 0 — засчитывать любое улучшение.
+early_stopping_min_delta: 0.0

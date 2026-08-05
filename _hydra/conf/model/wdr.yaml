@@ -1,0 +1,7 @@
+name: wdr
+lstm_hidden_size: 100
+lstm_num_layers: 1
+bidirectional: false
+# recurrent_input_size / wide_input_size / deep_input_size НЕ вынесены сюда:
+# они выводятся из формы загруженных данных на лету в src/wdr/engine.py,
+# это не гиперпараметры, а следствие датасета.

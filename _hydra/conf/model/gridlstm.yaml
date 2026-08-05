@@ -1,0 +1,5 @@
+name: gridlstm
+input_dim: 4        # lat, lon, delta_lat, delta_lon (см. build_features в src/gridlstm/data.py)
+hidden_dim: 32
+num_layers: 2       # число Grid LSTM слоёв (depth dimension)
+dropout: 0.2

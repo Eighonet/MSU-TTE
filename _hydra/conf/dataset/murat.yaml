@@ -1,0 +1,3 @@
+base_dir: /home/jupyter/project/Baselines/MURAT
+data_dir: ${.base_dir}/murat_data_${city}
+val_split: 0.3

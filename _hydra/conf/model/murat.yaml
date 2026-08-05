@@ -1,0 +1,9 @@
+name: murat
+spatial_grid: 30        # индекс spatial-эмбеддинга = row * spatial_grid + col
+temporal_width: 7       # индекс temporal-эмбеддинга = row * temporal_width + col
+temporal_vertexes: 31
+embedding_size: 20
+hidden_dim: 1024
+num_res_blocks: 4
+lambda_s: 1e-4           # вес spatial Laplacian penalty в лоссе
+lambda_t: 1e-4           # вес temporal Laplacian penalty в лоссе
