@@ -1,0 +1,23 @@
+# Repository-faithful training defaults are iteration-based.
+epochs: 30
+num_iter: 1000000
+batch_size: 20
+lr: 1e-4
+weight_decay: 0.0
+workers: 4
+amp: true
+
+print_step: 100
+validation_step: 1000
+
+save_dir: ${hydra:runtime.output_dir}/checkpoints
+save_checkpoints: false
+checkpoint_name: best_model.pt
+
+# Counted in validation checks, not epochs.  0 disables early stopping.
+early_stopping_patience: 10
+early_stopping_min_delta: 0.0
+
+# null = full dataset. Set small integers for smoke tests.
+max_train_batches: null
+max_val_batches: null

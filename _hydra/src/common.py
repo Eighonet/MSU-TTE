@@ -9,13 +9,14 @@ src/common.py
 import json
 import os
 import random
+from itertools import islice
 
 import numpy as np
 import torch
 from omegaconf import DictConfig, OmegaConf
 
 
-def seed_everything(seed: int = 42) -> None:
+def seed_everything(seed: int = 42, deterministic: bool = True) -> None:
     random.seed(seed)
     os.environ["PYTHONHASHSEED"] = str(seed)
     np.random.seed(seed)
@@ -24,8 +25,81 @@ def seed_everything(seed: int = 42) -> None:
     torch.cuda.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
 
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = bool(deterministic)
+    torch.backends.cudnn.benchmark = not bool(deterministic)
+
+
+class _SizedDatasetProxy:
+    """Expose the effective sample count of a batch-limited DataLoader."""
+
+    def __init__(self, dataset, effective_len: int):
+        self._dataset = dataset
+        self._effective_len = int(effective_len)
+
+    def __len__(self):
+        return self._effective_len
+
+    def __getattr__(self, name):
+        return getattr(self._dataset, name)
+
+
+class LimitedLoader:
+    """Read only the first N batches while preserving the DataLoader interface.
+
+    This is intended for smoke tests.  For a normal run ``limit_loader`` returns
+    the original loader unchanged, so training semantics are unaffected.
+    """
+
+    def __init__(self, loader, max_batches: int):
+        self.loader = loader
+        self.max_batches = max(1, int(max_batches))
+        batch_size = getattr(loader, "batch_size", None)
+        if batch_size is None:
+            effective_samples = len(loader.dataset)
+        else:
+            effective_samples = min(len(loader.dataset), self.max_batches * int(batch_size))
+        self.dataset = _SizedDatasetProxy(loader.dataset, effective_samples)
+
+    def __iter__(self):
+        return islice(iter(self.loader), self.max_batches)
+
+    def __len__(self):
+        return min(len(self.loader), self.max_batches)
+
+    def __getattr__(self, name):
+        return getattr(self.loader, name)
+
+
+def limit_loader(loader, max_batches):
+    """Return a loader limited to ``max_batches``; null/0 means unlimited."""
+    if max_batches is None:
+        return loader
+    max_batches = int(max_batches)
+    if max_batches <= 0:
+        return loader
+    return LimitedLoader(loader, max_batches)
+
+
+def cfg_deterministic(cfg: DictConfig) -> bool:
+    """Top-level reproducibility switch shared by every engine."""
+    return bool(cfg.get("deterministic", True))
+
+
+def cuda_autocast(enabled: bool):
+    """CUDA autocast with compatibility across old/new PyTorch AMP APIs."""
+    if hasattr(torch, "amp") and hasattr(torch.amp, "autocast"):
+        return torch.amp.autocast("cuda", enabled=bool(enabled))
+    return torch.cuda.amp.autocast(enabled=bool(enabled))
+
+
+def make_grad_scaler(enabled: bool):
+    """GradScaler with compatibility across old/new PyTorch AMP APIs."""
+    if hasattr(torch, "amp") and hasattr(torch.amp, "GradScaler"):
+        try:
+            return torch.amp.GradScaler("cuda", enabled=bool(enabled))
+        except TypeError:
+            pass
+    return torch.cuda.amp.GradScaler(enabled=bool(enabled))
 
 
 def resolve_device(device_cfg: str) -> str:

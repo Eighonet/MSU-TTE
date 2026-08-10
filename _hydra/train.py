@@ -1,7 +1,7 @@
 """
 train.py
 ========
-Единая точка входа для всех TTE-моделей (DeepTTE, GridLSTM, MURAT, WDR).
+Единая точка входа для TTE-моделей (DeepTTE, GridLSTM, MURAT, WDR, DeepIST, DeepIST-Vec, DeepI2T, DeepI2T-Vec).
 
 Модель выбирается группой `experiment` (conf/experiment/<model>.yaml): она
 переключает model/dataset/trainer разом, потому что форматы данных у моделей
@@ -26,7 +26,7 @@ train.py
 """
 
 import hydra
-from omegaconf import DictConfig, OmegaConf
+from omegaconf import DictConfig, OmegaConf, open_dict
 from hydra.core.hydra_config import HydraConfig
 
 # GridLSTM хранит данные в папках с заглавной буквы (Beijing/Beijing_matched_trips.csv),
@@ -37,6 +37,29 @@ OmegaConf.register_new_resolver("capitalize", str.capitalize, replace=True)
 @hydra.main(version_base=None, config_path="conf", config_name="config")
 def main(cfg: DictConfig):
     model_name = cfg.model.name
+
+    # One switch for a real end-to-end smoke test across heterogeneous engines.
+    # Epoch-based models run one epoch over a few batches; DeepIST-Vec converts
+    # the same limits to a bounded number of iterations.
+    if bool(cfg.get("smoke_test", False)):
+        with open_dict(cfg):
+            cfg.trainer.epochs = 1
+            cfg.trainer.max_train_batches = int(cfg.smoke.train_batches)
+            cfg.trainer.max_val_batches = int(cfg.smoke.val_batches)
+            if "validation_step" in cfg.trainer:
+                cfg.trainer.validation_step = min(
+                    int(cfg.trainer.validation_step), int(cfg.smoke.train_batches)
+                )
+            if "print_step" in cfg.trainer:
+                cfg.trainer.print_step = min(
+                    int(cfg.trainer.print_step), int(cfg.smoke.train_batches)
+                )
+            cfg.trainer.save_checkpoints = False
+        print(
+            f"SMOKE TEST: train_batches={cfg.trainer.max_train_batches}, "
+            f"val_batches={cfg.trainer.max_val_batches}, epochs=1"
+        )
+
     out_dir = HydraConfig.get().runtime.output_dir
     print(f"\n{'#' * 70}")
     print(f"#  МОДЕЛЬ: {model_name}   ГОРОД: {cfg.city}   SEED: {cfg.seed}")
@@ -53,6 +76,14 @@ def main(cfg: DictConfig):
         from src.murat.engine import run
     elif model_name == "wdr":
         from src.wdr.engine import run
+    elif model_name == "deepist":
+        from src.deepist.engine import run
+    elif model_name == "deepist_vec":
+        from src.deepist_vec.engine import run
+    elif model_name == "deepi2t":
+        from src.deepi2t.engine import run
+    elif model_name == "deepi2t_vec":
+        from src.deepi2t_vec.engine import run
     else:
         raise ValueError(f"Неизвестная модель: {model_name}")
 

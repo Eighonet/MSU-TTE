@@ -1,0 +1,5 @@
+# @package _global_
+defaults:
+  - override /model: deepist
+  - override /dataset: deepist
+  - override /trainer: deepist

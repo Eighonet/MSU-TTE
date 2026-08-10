@@ -18,7 +18,7 @@ import torch.nn.functional as F
 from omegaconf import DictConfig
 from torch.utils.data import DataLoader
 
-from src.common import (EarlyStopper, log_epoch, mape_loss, open_log, plot_predictions,
+from src.common import (cfg_deterministic, limit_loader, EarlyStopper, log_epoch, mape_loss, open_log, plot_predictions,
                         resolve_device, seed_everything, write_best_metric)
 from src.deeptte.data import NORM_STATS, DeepTTEDataset, collate_fn, denormalize
 
@@ -126,7 +126,7 @@ def evaluate(model, loader, device: str):
 
 
 def run(cfg: DictConfig) -> float:
-    seed_everything(cfg.seed)
+    seed_everything(cfg.seed, deterministic=cfg_deterministic(cfg))
     device = resolve_device(cfg.device)
     print(f"Device: {device}")
 
@@ -152,6 +152,8 @@ def run(cfg: DictConfig) -> float:
                                shuffle=True, collate_fn=collate_fn, drop_last=True)
     val_loader = DataLoader(val_ds, batch_size=cfg.trainer.batch_size,
                              shuffle=False, collate_fn=collate_fn)
+    train_loader = limit_loader(train_loader, cfg.trainer.get("max_train_batches"))
+    val_loader = limit_loader(val_loader, cfg.trainer.get("max_val_batches"))
 
     print(f"Train: {len(train_ds)} trips | Val: {len(val_ds)} trips")
 
@@ -238,7 +240,7 @@ def run(cfg: DictConfig) -> float:
     if cfg.trainer.save_checkpoints:
         print(f"Лучшие веса: {os.path.join(cfg.trainer.save_dir, 'best_model.pth')}")
 
-    if best_preds is not None:
+    if best_preds is not None and not bool(cfg.get("smoke_test", False)):
         plot_predictions(best_preds, best_targets, best_errors,
                           os.path.join(cfg.trainer.save_dir, "predictions_plot.png"),
                           "DeepTTE — Predictions vs Targets (best val epoch)")

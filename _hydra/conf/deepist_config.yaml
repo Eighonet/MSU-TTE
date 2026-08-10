@@ -1,0 +1,7 @@
+# Compatibility wrapper:
+#   python train.py --config-name deepist_config
+# is equivalent to
+#   python train.py experiment=deepist
+defaults:
+  - config
+  - override /experiment: deepist

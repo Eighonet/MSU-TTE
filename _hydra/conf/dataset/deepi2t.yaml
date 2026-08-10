@@ -1,0 +1,11 @@
+# Dataset produced by deepi2t_abakan.zip builder.
+# Builder convention:
+#   /home/jupyter/deepi2t/deepi2t_abakan/build/abakan_deepi2t
+#   /home/jupyter/deepi2t/deepi2t_porto/build/porto_deepi2t
+# Override dataset.data_dir if your builder project is stored elsewhere.
+base_dir: /home/jupyter/deepi2t/deepi2t_${city}
+data_dir: ${.base_dir}/build/${city}_deepi2t
+
+# Per-DataLoader-worker LRU for decoded 436x373 RGB PNGs.
+# 256 images ~= 119 MiB per worker in uint8 form.
+image_cache_items: 256

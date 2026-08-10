@@ -1,0 +1,21 @@
+# Prepared raster DeepIST dataset; Hydra never runs the builder itself.
+# New inode-safe default produced by builders/build_deepist_raster_hdf5_unified.py:
+#   city=abakan -> /home/jupyter/deepist/abakan/deepist_dataset_raster_hdf5
+#
+# storage=auto prefers train.h5/val.h5, but still accepts the legacy
+# train.txt + val.txt + images/ layout when dataset.data_dir is overridden.
+data_dir: /home/jupyter/deepist/${city}/deepist_dataset_raster_hdf5
+storage: auto
+
+# null means: read stats.max_len from metadata.json (or HDF5 attrs as fallback).
+max_len: null
+
+# Must stay true for the new HDF5 format: the leakage-prone speed channel is not
+# stored at all. The loader reconstructs G as exact zeros on the fly.
+disable_speed_channel: true
+
+# Used only by the legacy PNG backend; ignored for HDF5.
+image_cache_items: 256
+
+# HDF5 decompressed chunk cache PER DataLoader worker.
+hdf5_cache_mb: 32
