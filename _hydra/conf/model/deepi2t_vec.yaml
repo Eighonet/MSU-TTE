@@ -1,0 +1,11 @@
+name: deepi2t_vec
+
+# Keep these fixed for the baseline-faithful experiment.
+# 512 and 3 residual blocks follow the supplied public Abakan implementation;
+# the paper-defined CNN/embeddings/fusion are hard-coded in model.py.
+lstm_hidden: 512
+residual_blocks: 3
+
+# VRAM/speed knob only: number of transient 3x436x373 layouts encoded at once.
+# It should not be treated as a quality hyperparameter.
+layout_chunk_size: 16

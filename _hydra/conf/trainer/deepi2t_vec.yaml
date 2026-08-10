@@ -1,0 +1,25 @@
+epochs: 30
+batch_size: 16
+lr: 0.01
+
+# Original supplied training recipe: SGD + ReduceLROnPlateau on multitask loss.
+lr_patience: 2
+lr_factor: 0.5
+
+num_workers: 4
+pin_memory: true
+persistent_workers: true
+prefetch_factor: 2
+amp: true
+
+save_dir: ${hydra:runtime.output_dir}/checkpoints
+save_checkpoints: false
+checkpoint_name: best_model.pt
+
+# Selection/Optuna objective is validation MAE for comparability with other baselines.
+early_stopping_patience: 8
+early_stopping_min_delta: 0.0
+
+# null = full dataset. Set small integers for smoke tests.
+max_train_batches: null
+max_val_batches: null

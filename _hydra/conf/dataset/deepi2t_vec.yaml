@@ -1,0 +1,17 @@
+# Hydra consumes an already prepared DeepI2T build. It does NOT rebuild data per trial.
+# Default convention; override either path from CLI if your files are elsewhere.
+base_dir: /home/jupyter/deepi2t/${city}
+data_dir: ${.base_dir}/build/${city}_deepi2t_vector
+vector_mbtiles: /home/jupyter/datasets/vec_mbtiles/${city}.mbtiles
+
+# Runtime renderer for vector MVT/PBF MBTiles -> transient RGB morphology tensor.
+# 436x373 is fixed by the DeepI2T Table-1 ConvNet geometry.
+vector_map:
+  zoom: null
+  height: 436
+  width: 373
+  style_profile: osm_morphology
+  # Abakan z16 coverage is ~99.9%; rare uncovered border tiles are rendered as background.
+  allow_missing_tiles: true
+  ram_cache_grids: 256
+  ram_cache_tiles: 64

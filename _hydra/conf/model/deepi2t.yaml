@@ -1,0 +1,8 @@
+name: deepi2t
+
+# Architecture from the supplied raster DeepI2T implementation.
+lstm_hidden: 512
+residual_blocks: 3
+
+# VRAM-only knob: how many unique 3x436x373 grid PNGs pass through CNN at once.
+image_chunk_size: 16

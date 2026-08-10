@@ -14,7 +14,7 @@ import torch.nn as nn
 from omegaconf import DictConfig
 from torch.utils.data import DataLoader
 
-from src.common import (EarlyStopper, log_epoch, open_log, plot_predictions,
+from src.common import (cfg_deterministic, limit_loader, EarlyStopper, log_epoch, open_log, plot_predictions,
                         resolve_device, seed_everything, write_best_metric)
 from src.gridlstm.data import TTEDataset, collate_fn, compute_normalization, load_data, train_test_split_data
 from src.gridlstm.model import GridLSTMTTE
@@ -65,7 +65,7 @@ def run_epoch(model, loader, optimizer, tgt_mean, tgt_std, device, training: boo
 
 
 def run(cfg: DictConfig) -> float:
-    seed_everything(cfg.seed)
+    seed_everything(cfg.seed, deterministic=cfg_deterministic(cfg))
     device = resolve_device(cfg.device)
     print(f"Device: {device}")
 
@@ -91,6 +91,8 @@ def run(cfg: DictConfig) -> float:
                                collate_fn=collate_fn, num_workers=0, generator=g)
     test_loader = DataLoader(test_ds, batch_size=cfg.trainer.batch_size, shuffle=False,
                               collate_fn=collate_fn, num_workers=0)
+    train_loader = limit_loader(train_loader, cfg.trainer.get("max_train_batches"))
+    test_loader = limit_loader(test_loader, cfg.trainer.get("max_val_batches"))
 
     # ── Модель ────────────────────────────────────────────────────────────
     model = GridLSTMTTE(
@@ -153,7 +155,7 @@ def run(cfg: DictConfig) -> float:
 
     log_file.close()
 
-    if best_preds is not None:
+    if best_preds is not None and not bool(cfg.get("smoke_test", False)):
         plot_predictions(best_preds, best_targets, best_errors,
                           os.path.join(cfg.trainer.save_dir, "predictions_plot.png"),
                           "Grid LSTM — Predictions vs Targets (best val epoch)")

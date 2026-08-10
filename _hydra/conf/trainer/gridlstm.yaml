@@ -10,3 +10,7 @@ early_stopping_patience: 10
 # Насколько должен упасть val MAE, чтобы считаться улучшением (в секундах).
 # 0 — засчитывать любое улучшение.
 early_stopping_min_delta: 0.0
+
+# null = full dataset. Set small integers for smoke tests.
+max_train_batches: null
+max_val_batches: null

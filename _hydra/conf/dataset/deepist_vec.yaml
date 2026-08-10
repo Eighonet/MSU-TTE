@@ -1,0 +1,11 @@
+# Prepared HDF5 dataset; Hydra does NOT run the vector-MBTiles builder.
+# Default convention:
+#   city=porto  -> /home/jupyter/deepist/porto/deepist_vector_dataset
+# Override dataset.data_dir on the command line if your folder is elsewhere.
+data_dir: /home/jupyter/deepist/${city}/deepist_vector_dataset
+
+# The uploaded builder creates train.h5 + test.h5.  For Optuna we must not tune
+# on test.h5, so Hydra deterministically carves validation from train.h5 unless
+# an explicit val.h5 exists.
+val_ratio: 0.10
+split_seed: ${seed}
