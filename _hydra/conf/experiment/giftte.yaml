@@ -1,0 +1,20 @@
+# _hydra/conf/experiment/giftte.yaml
+# Эксперимент для модели GIFTTE
+
+# @package _global_
+
+defaults:
+  - /model: giftte
+  - /dataset: giftte
+  - /trainer: giftte
+  - /hparams_search: null   # отключаем поиск гиперпараметров
+
+# Обязательный параметр – город (должен быть передан при запуске)
+city: ???
+
+# Seed для воспроизводимости
+seed: 42
+
+# (Опционально) можно добавить другие глобальные параметры
+# Например, путь к проекту, если нужно
+# project_root: ${hydra:runtime.cwd}

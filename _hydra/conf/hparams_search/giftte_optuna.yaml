@@ -1,0 +1,128 @@
+# _hydra/conf/hparams_search/giftte_optuna.yaml
+# Конфигурация для поиска гиперпараметров Optuna (модель GIFTTE)
+
+# @package _global_
+
+hparams_search:
+  # Количество проб
+  n_trials: 50
+  # Направление оптимизации (минимизация)
+  direction: minimize
+  # Метрика для оптимизации – используем валидационный MAE (сек)
+  metric: val_mae
+
+  # Пространство поиска параметров
+  params:
+    # ---------- Архитектура CombinedModel ----------
+    model.emb_dim:
+      type: categorical
+      choices: [256, 512, 768]
+    model.trip_emb_dim:
+      type: categorical
+      choices: [64, 128, 256]
+    model.dropout:
+      type: float
+      low: 0.05
+      high: 0.3
+    model.freeze_subgnn:
+      type: categorical
+      choices: [true, false]
+
+    # ---------- Параметры обучения (Trainer / оптимизатор) ----------
+    trainer.learning_rate:
+      type: float
+      low: 1e-4
+      high: 1e-2
+      log: true
+    trainer.batch_size:
+      type: categorical
+      choices: [32, 64, 128]
+    trainer.weight_decay:
+      type: float
+      low: 1e-6
+      high: 1e-3
+      log: true
+    trainer.grad_clip_norm:
+      type: float
+      low: 0.1
+      high: 5.0
+
+    # ---------- Параметры данных ----------
+    dataset.max_seq_len:
+      type: categorical
+      choices: [128, 256, 512]
+
+    # ---------- Параметры функции потерь и взвешивания ----------
+    # Вес потери в логарифмическом пространстве (второй вес = 1 - log_loss_weight)
+    trainer.log_loss_weight:
+      type: float
+      low: 0.0
+      high: 1.0
+    # Веса для разных временных бакетов
+    trainer.bucket_weight_0_10:
+      type: float
+      low: 0.5
+      high: 2.0
+    trainer.bucket_weight_10_30:
+      type: float
+      low: 0.5
+      high: 2.0
+    trainer.bucket_weight_30_60:
+      type: float
+      low: 0.5
+      high: 2.0
+    # Дополнительный вес для длинных поездок (> 1800 сек)
+    trainer.long_trip_weight:
+      type: float
+      low: 0.0
+      high: 0.3
+    # Штраф за недооценку длинных поездок
+    trainer.long_trip_underestimate_penalty:
+      type: float
+      low: 0.0
+      high: 0.5
+
+    # ---------- Параметры пост-калибровки (если включена) ----------
+    trainer.calibration_pred_threshold_sec:
+      type: float
+      low: 600.0
+      high: 2400.0
+    trainer.calibration_max_shift_sec:
+      type: float
+      low: 30.0
+      high: 360.0
+    trainer.calibration_shift_quantile:
+      type: float
+      low: 0.3
+      high: 0.8
+
+    # ---------- Параметры SubGNN (используются, если не заморожен) ----------
+    model.subgnn.hparams.node_embed_size:
+      type: categorical
+      choices: [64, 128, 256]
+    model.subgnn.hparams.n_layers:
+      type: categorical
+      choices: [1, 2, 3]
+    model.subgnn.hparams.cc_aggregator:
+      type: categorical
+      choices: ["sum", "max"]
+    model.subgnn.hparams.linear_hidden_dim_1:
+      type: categorical
+      choices: [32, 64, 128, 256]
+    model.subgnn.hparams.linear_hidden_dim_2:
+      type: categorical
+      choices: [16, 32, 64, 128]
+    model.subgnn.hparams.lstm_dropout:
+      type: float
+      low: 0.0
+      high: 0.5
+    model.subgnn.hparams.lin_dropout:
+      type: float
+      low: 0.0
+      high: 0.5
+    model.subgnn.hparams.use_neighborhood:
+      type: categorical
+      choices: [true, false]
+    model.subgnn.hparams.use_position:
+      type: categorical
+      choices: [true, false]

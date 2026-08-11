@@ -1,0 +1,24 @@
+# _hydra/conf/trainer/giftte.yaml
+# Параметры обучения для GIFTTE
+
+batch_size: 64
+epochs: 150
+learning_rate: 0.001
+weight_decay: 1e-5
+grad_clip_norm: 5.0
+
+# Ранняя остановка
+early_stopping_patience: 10
+early_stopping_min_delta: 0.01
+
+# Пути для сохранения чекпоинтов и логов
+checkpoint_dir: checkpoints/GIFTTE/
+log_dir: logs/
+run_name: GIFTTE
+version: 1
+
+# Количество воркеров для DataLoader
+num_workers: 4
+
+# Дополнительные параметры (если нужны)
+deterministic: true

@@ -84,6 +84,8 @@ def main(cfg: DictConfig):
         from src.deepi2t.engine import run
     elif model_name == "deepi2t_vec":
         from src.deepi2t_vec.engine import run
+    elif model_name == "giftte":
+        from src.giftte.engine import run
     else:
         raise ValueError(f"Неизвестная модель: {model_name}")
 

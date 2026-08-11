@@ -1,0 +1,29 @@
+# _hydra/conf/dataset/giftte.yaml
+# Параметры датасета для GIFTTE
+
+_target_: src.GIFTTE.dataset.GIFTTEDataset   # класс не используется напрямую, но для ясности
+
+# Корневая директория с данными (интерполяция города)
+data_dir: data/${city}/giftte/
+
+# Путь к файлу index.csv с предварительно обработанными .npz
+index_csv: ${dataset.data_dir}index.csv
+
+# Максимальная длина последовательности тайлов (после сжатия)
+max_seq_len: 256
+
+# Максимальное целевое время (сек) – поездки дольше отфильтровываются
+max_target_sec: 3600.0
+
+# Пропорции разбиения на train/val/test
+train_ratio: 0.7
+val_ratio: 0.15
+test_ratio: 0.15
+
+# Включенные группы признаков (для маскирования)
+enabled_groups:
+  - road
+  - rail
+  - crossing
+  - building
+  - vegetation
