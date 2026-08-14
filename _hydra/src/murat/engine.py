@@ -14,7 +14,7 @@ import torch.nn.functional as F
 from omegaconf import DictConfig
 from torch.utils.data import DataLoader
 
-from src.common import (EarlyStopper, log_epoch, mape_loss, open_log, plot_predictions,
+from src.common import (cfg_deterministic, limit_loader, EarlyStopper, log_epoch, mape_loss, open_log, plot_predictions,
                         resolve_device, seed_everything, write_best_metric)
 from src.murat.data import TripDataset, collate_fn, load_murat_inputs
 from src.murat.model import MURAT
@@ -83,7 +83,7 @@ def evaluate(model, loader, link_embeddings, spatial_adj, spatial_indices,
 
 
 def run(cfg: DictConfig) -> float:
-    seed_everything(cfg.seed)
+    seed_everything(cfg.seed, deterministic=cfg_deterministic(cfg))
     device = resolve_device(cfg.device)
     print(f"Device: {device}")
 
@@ -109,6 +109,8 @@ def run(cfg: DictConfig) -> float:
 
     train_loader = DataLoader(train_ds, batch_size=cfg.trainer.batch_size, shuffle=True, collate_fn=collate_fn)
     val_loader = DataLoader(val_ds, batch_size=cfg.trainer.batch_size, shuffle=False, collate_fn=collate_fn)
+    train_loader = limit_loader(train_loader, cfg.trainer.get("max_train_batches"))
+    val_loader = limit_loader(val_loader, cfg.trainer.get("max_val_batches"))
 
     print(f"Train: {n_train} trips | Val: {n_val} trips")
 
@@ -179,7 +181,7 @@ def run(cfg: DictConfig) -> float:
     print(f"Обучение завершено ({cfg.trainer.epochs} эпох)")
     print(f"  Лучший val MAE  : {best_val_mae:.2f}s")
 
-    if best_preds is not None:
+    if best_preds is not None and not bool(cfg.get("smoke_test", False)):
         plot_predictions(best_preds, best_targets, best_errors,
                           os.path.join(cfg.trainer.save_dir, "predictions_plot.png"),
                           "MURAT — Predictions vs Targets (best val epoch)")

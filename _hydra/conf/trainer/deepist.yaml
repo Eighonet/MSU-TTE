@@ -1,0 +1,18 @@
+epochs: 30
+batch_size: 4
+lr: 1e-4
+weight_decay: 0.0
+workers: 4
+prefetch_factor: 2
+amp: true
+
+save_dir: ${hydra:runtime.output_dir}/checkpoints
+save_checkpoints: false
+checkpoint_name: best_model.pt
+
+early_stopping_patience: 8
+early_stopping_min_delta: 0.0
+
+# null = full dataset. Set small integers for smoke tests.
+max_train_batches: null
+max_val_batches: null

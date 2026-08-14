@@ -1,0 +1,23 @@
+# @package _global_
+# Conservative tuning: learned DeepI2T architecture remains fixed.
+# Example:
+#   python train.py experiment=deepi2t_vec city=abakan +hparams_search=deepi2t_vec_optuna -m
+# Before tuning, validate the pipeline with smoke_test=true.
+defaults:
+  - override /hydra/sweeper: optuna
+
+hydra:
+  sweeper:
+    direction: minimize
+    study_name: deepi2t_vec_baseline
+    n_trials: 12
+    n_jobs: 1
+    sampler:
+      _target_: optuna.samplers.TPESampler
+      seed: 12
+
+    params:
+      trainer.lr: choice(0.003, 0.01, 0.03)
+      trainer.batch_size: choice(8, 16, 24)
+      trainer.lr_factor: choice(0.3, 0.5, 0.7)
+      trainer.lr_patience: choice(1, 2, 3)

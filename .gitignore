@@ -3,3 +3,43 @@
 .ipynb_checkpoints/
 _hydra/multirun/*
 _hydra/src/__pycache__
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Hydra outputs
+_hydra/multirun/
+_hydra/outputs/
+multirun/
+outputs/
+
+# Training outputs
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+train.log
+training_log.txt
+
+# Datasets
+datasets/
+data/
+*.h5
+*.hdf5
+*.npz
+*.npy
+*.mbtiles
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store

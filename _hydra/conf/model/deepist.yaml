@@ -1,0 +1,4 @@
+name: deepist
+
+# Original DeepIST-style baseline uses 1024 for both spatial and temporal embeddings.
+embedding_dim: 1024

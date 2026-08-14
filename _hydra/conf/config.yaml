@@ -16,6 +16,17 @@ defaults:
 city: beijing        # общий для всех групп: dataset берёт его через ${city}
 seed: 12
 device: auto
+
+# false enables cuDNN autotuning and is faster for fixed-shape CNN workloads.
+# Set true when bit-level reproducibility is more important than throughput.
+deterministic: false
+
+# Fast end-to-end validation of dataset -> DataLoader -> forward/backward -> metrics.
+# Usage: python train.py -m "experiment=glob(*)" city=abakan device=cuda smoke_test=true
+smoke_test: false
+smoke:
+  train_batches: 10
+  val_batches: 3
 hydra:
   run:
     dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}_${model.name}_${city}

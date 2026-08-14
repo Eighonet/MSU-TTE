@@ -1,0 +1,24 @@
+# @package _global_
+# Optuna search for the DeepIST raster baseline.
+# Run:
+#   python train.py experiment=deepist city=abakan +hparams_search=deepist_optuna -m
+#
+# n_jobs=1 is intentional: DeepIST is GPU/RAM heavy and parallel trials on one GPU
+# are very likely to OOM or slow each other down.
+defaults:
+  - override /hydra/sweeper: optuna
+
+hydra:
+  sweeper:
+    direction: minimize
+    study_name: deepist_${city}
+    n_trials: 20
+    n_jobs: 1
+    sampler:
+      _target_: optuna.samplers.TPESampler
+      seed: 12
+
+    params:
+      trainer.lr: choice(3e-5, 1e-4, 3e-4, 1e-3)
+      trainer.batch_size: choice(2, 4, 8)
+      model.embedding_dim: choice(256, 512, 1024)

@@ -1,0 +1,7 @@
+name: deepist_vec
+
+# Public DeepIST architecture. Keep these fixed for a baseline-faithful run.
+cnn2d_dim: 1024
+cnn1d_dim: 1024
+cnn2d_convs: [16, 32, 64, 128]
+filter_size: 3

@@ -1,0 +1,5 @@
+# @package _global_
+defaults:
+  - override /model: deepi2t_vec
+  - override /dataset: deepi2t_vec
+  - override /trainer: deepi2t_vec
