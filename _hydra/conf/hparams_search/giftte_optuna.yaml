@@ -1,0 +1,50 @@
+# @package _global_
+# _hydra/conf/hparams_search/giftte_optuna.yaml
+# Optuna-поиск для GIF-TTE.
+#
+# Запуск:
+#   python train.py experiment=giftte +hparams_search=giftte_optuna -m
+#
+# Формат — стандартный hydra/sweeper=optuna, как в остальных *_optuna.yaml. 
+#
+# Каждый триал пишет в свою папку (multirun/<date>/<time>/<N>/)
+#
+# n_jobs=1: SubGNN держит в памяти матрицу кратчайших путей и таблицы cc-эмбеддингов,
+# параллельные триалы упираются в RAM. Увеличивать осознанно.
+#
+# Целевая метрика — val_mae в СЕКУНДАХ (движок возвращает её из run()).
+
+defaults:
+  - override /hydra/sweeper: optuna
+
+hydra:
+  sweeper:
+    direction: minimize      # run() возвращает val_mae в секундах
+    study_name: giftte_arch_and_optim
+    n_trials: 50
+    n_jobs: 1
+    sampler:
+      _target_: optuna.samplers.TPESampler
+      seed: 12
+
+    params:
+      # ---------- Архитектура ----------
+      model.emb_dim: choice(256, 512, 768)
+      model.trip_emb_dim: choice(64, 128, 256)
+      model.trip_hidden_dim: choice(64, 128, 256)
+      model.dropout: choice(0.05, 0.1, 0.2, 0.3)
+
+      # ---------- Оптимизатор и расписание LR ----------
+      trainer.lr: tag(log, interval(1e-4, 3e-3))
+      trainer.weight_decay: tag(log, interval(1e-6, 1e-3))
+      trainer.batch_size: choice(32, 64, 128)
+      trainer.grad_clip_norm: interval(0.1, 5.0)
+      trainer.scheduler.name: choice(reduce_on_plateau, cosine)
+      trainer.scheduler.factor: choice(0.3, 0.5)
+
+      # ---------- Данные ----------
+      dataset.max_seq_len: choice(128, 256, 512)
+
+      # ---------- SubGNN (влияет только когда freeze_subgnn=false) ----------
+      model.subgnn.hparams.n_layers: choice(1, 2, 3)
+      model.subgnn.hparams.cc_aggregator: choice(sum, max)

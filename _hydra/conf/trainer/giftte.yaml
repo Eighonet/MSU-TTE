@@ -1,0 +1,47 @@
+# _hydra/conf/trainer/giftte.yaml
+# Обучение GIF-TTE. Имена ключей — как у остальных trainer-конфигов репозитория
+# (lr, save_dir, save_checkpoints), иначе общие хелперы из src/common.py неприменимы.
+
+batch_size: 64
+epochs: 150
+lr: 1e-3
+weight_decay: 1e-5
+grad_clip_norm: 5.0
+
+# Расписание learning rate. reduce_on_plateau следит за val_mae (секунды).
+scheduler:
+  name: reduce_on_plateau   # none | reduce_on_plateau | cosine
+  patience: 3
+  factor: 0.5
+  min_lr: 1e-6
+
+# Ранняя остановка по val MAE в секундах.
+# Важно: early_stopping_patience должен быть строго больше scheduler.patience,
+# иначе обучение остановится раньше, чем сниженный LR успеет себя проявить.
+early_stopping_patience: 10
+early_stopping_min_delta: 1.0
+
+# Веса по умолчанию не пишутся: в папке запуска остаются гиперпараметры,
+# CSV-логи, графики и best_metric.json.
+save_dir: ${hydra:runtime.output_dir}/checkpoints
+save_checkpoints: false
+
+# Кривые обучения: train и val по эпохам в одном файле.
+#   history.csv — строка на эпоху: train_loss/val_loss и все метрики (MAE, RMSE,
+#                 R2, MedAE, MAPE в секундах) рядом, готово для графиков;
+#   curves.png  — те же кривые картинкой (нужен matplotlib).
+# Это не то же, что metrics.csv от CSVLogger: там train и val лежат в разных
+# строках, потому что логируются в разных хуках.
+curves:
+  enabled: true
+  # epoch — одна точка на эпоху (так строят кривые обучения);
+  # step  — дополнительно логировать train_loss по шагам, если нужна картина
+  #         внутри эпохи. На history.csv не влияет, только на metrics.csv.
+  granularity: epoch
+  plot: true
+
+# null = полный датасет. Небольшие целые — для smoke-теста.
+max_train_batches: null
+max_val_batches: null
+
+num_workers: 4

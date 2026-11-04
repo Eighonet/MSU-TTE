@@ -1,0 +1,120 @@
+# _hydra/conf/model/giftte.yaml
+# Параметры модели GIF-TTE (граф + тайлы + признаки поездки).
+
+name: giftte
+
+# Какие ветки использовать.
+#   true  — граф + тайлы: SubGNN + последовательность тайлов + признаки поездки,
+#           цель берётся из index.csv (log1p секунд);
+#   false — только граф: работает одна ветка SubGNN, тайловые конфиги и данные не
+#           читаются вообще, цель берётся из метки подграфа в subgraphs.pth.
+# Готовый вариант запуска: experiment=giftte_graph (или model.use_tiles=false).
+use_tiles: true
+
+# Размерности эмбеддингов
+emb_dim: 512               # ширина эмбеддинга тайлов; скрытые слои — emb_dim // 2
+trip_emb_dim: 128          # размер эмбеддинга признаков поездки
+trip_hidden_dim: 128       # скрытый слой TripFeatureEncoder (раньше был max(64, trip_emb_dim))
+dropout: 0.1               # общий dropout
+
+# Обрезка предсказания в лог-пространстве перед переводом в секунды.
+# Нужна только для отчётных метрик и графиков (в лосс не входит, чтобы не занулять
+# градиент на выбросах). 10.2 ≈ 27000 сек ≈ 7.5 часа.
+pred_log_clip_min: 0.0
+pred_log_clip_max: 10.2
+
+# Заморозить SubGNN: градиенты по нему не считаются и он держится в eval-режиме,
+# то есть работает как фиксированный предобученный энкодер подграфов. Обучаются
+# только тайловая/trip-ветки и голова. Нужно для абляции «нужен ли дообучаемый
+# граф» и для устойчивого обучения на маленьких городах.
+# Это структурная абляция, а не гиперпараметр — в Optuna-пространство не входит,
+# запускается отдельным прогоном: python train.py experiment=giftte model.freeze_subgnn=true
+freeze_subgnn: false
+
+subgnn:
+  # SubGNN вендорён в src/giftte/subgnn (энкодер подграфов, без его собственного
+  # тренировочного цикла) — внешний чекаут не нужен.
+  # Пути к графовым артефактам — относительно dataset.graph_dir (он зависит от ${city}).
+  graph_path: "edge_list.txt"
+  subgraph_path: "subgraphs.pth"
+  embedding_path: "graphsaint_gcn_embeddings.pth"
+  similarities_path: "similarities"
+  shortest_paths_path: "shortest_path_matrix.npy"
+  degree_dict_path: "degree_sequence.txt"
+  ego_graph_path: "ego_graphs.txt"
+
+  # Гиперпараметры SubGNN (передаются в его конструктор как словарь hparams)
+  hparams:
+    # Какие каналы использовать. Хотя бы один обязателен: без каналов SubGNN
+    # вырождается в сумму узловых эмбеддингов компоненты, поэтому конструктор
+    # отклоняет конфигурацию со всеми тремя false.
+    #
+    # use_neighborhood: по результатам абляции возможно канал ничего не даёт, а стоит
+    # денег: это 2 из 4 вызовов MPN на батч (при включённом position) и
+    # предсчёт border sets перед обучением. Отключается так:
+    #   python train.py experiment=giftte_graph \
+    #       model.subgnn.hparams.use_neighborhood=false
+    # Тогда border sets не считаются вовсе, а вход головы уменьшается на
+    # n_layers * 2 * node_embed_size. Матрицу кратчайших путей это не экономит:
+    # NP_sim общий у neighborhood и position, и его считает канал position.
+    use_neighborhood: true
+    use_position: true
+    use_structure: false   # структурный канал выключен, чтобы не считать DTW на лету
+
+    # Размеры и слои.
+    # node_embed_size здесь — только заглушка: SubGNN.read_data() перезаписывает его
+    # размерностью предобученных эмбеддингов из embedding_path.
+    node_embed_size: 128
+    n_layers: 1
+
+    # Параметры сэмплинга якорных патчей
+    neigh_sample_border_size: 1
+    n_anchor_patches_pos_in: 34
+    n_anchor_patches_pos_out: 123
+    n_anchor_patches_N_in: 19
+    n_anchor_patches_N_out: 69
+    n_anchor_patches_structure: 37
+
+    # Откуда брать расстояния «компонента -> все узлы» для каналов
+    # position/neighborhood:
+    #   matrix — плотная shortest_path_matrix.npy целиком в RAM (как в
+    #            оригинале). Быстро, но нужно N^2*4 Б: Rome 20.9 ГБ, Omsk 65 ГБ;
+    #   mmap   — тот же файл с диска, читаются только нужные строки. Значения
+    #            те же, резидентная память почти не растёт — вариант, когда
+    #            матрица на диск влезает, а в RAM нет;
+    #   bfs    — считать на лету обходом графа. shortest_path_matrix.npy не
+    #            нужен ни на диске, ни в памяти, то есть единственный режим для
+    #            городов, где матрицу не собрать. Медленнее: помогают
+    #            shortest_paths_cache и trainer.num_workers.
+    shortest_paths_mode: matrix
+    # Сколько векторов расстояний держать в кэше (только для bfs). Один вектор —
+    # N*4 Б, то есть на Rome 0.29 МБ; 2000 компонент ≈ 0.6 ГБ на воркер.
+    shortest_paths_cache: 0
+
+    # Служебные флаги
+    # Урезать train до N случайных подграфов. null — использовать все.
+    train_subset_size: null
+
+    trainable_cc: true
+    cc_aggregator: "sum"
+    max_components: 25
+    embedding_type: "graphsaint"
+
+    seed: ${seed}
+    batch_size: ${trainer.batch_size}
+    learning_rate: ${trainer.lr}
+    grad_clip: ${trainer.grad_clip_norm}
+    n_processes: 4
+    resample_anchor_patches: false
+    freeze_node_embeds: false
+    use_mpn_projection: true
+    print_train_times: false
+    compute_similarities: false
+    sample_walk_len: 50
+    n_triangular_walks: 5
+    random_walk_len: 10
+    rw_beta: 0.65
+    set2set: false
+    ff_attn: false
+    auto_lr_find: false
+    results_path: ${trainer.save_dir}
