@@ -77,8 +77,10 @@ const insight = (() => {
 
     function initialize(line, pieces, zoomLevel) {
         Object.assign(state, {line, pieces, zoomLevel, lines: geometry(pieces), tiles: routeTiles(line, zoomLevel)});
-        state.baselineSpeed = averageSpeed(pieces);
-        state.speedRanges = speedRanges(speedDifferences(pieces, state.baselineSpeed));
+        if (state.model) {
+            state.baselineSpeed = averageSpeed(pieces);
+            state.speedRanges = speedRanges(speedDifferences(pieces, state.baselineSpeed));
+        }
         state.midpoints = state.lines.map(lineMidpoint);
         state.segmentTiles = pieces.map((piece, index) => {
             const crossed = routeTiles(state.lines[index], zoomLevel);
@@ -363,7 +365,7 @@ const insight = (() => {
     }
 
     function drawRoute() {
-        if (!state?.lines.length) return false;
+        if (!state?.model || !state.lines.length) return false;
         paths([state.line], '#fff', 9);
         state.lines.forEach((line, index) => {
             const {color, width} = state.styles[index];
