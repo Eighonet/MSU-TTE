@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!application/
+!application/**
+**/__pycache__/
+**/*.py[cod]
+**/*.geojson
+**/*.mbtiles
+**/*.npz
+**/*.npy
+**/*.pt
+**/*.pth
+application/data/
+application/inference_data/

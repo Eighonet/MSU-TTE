@@ -1,0 +1,5 @@
+-r requirements.txt
+pandas>=2
+torch>=2
+torch-geometric>=2.5
+h5py>=3

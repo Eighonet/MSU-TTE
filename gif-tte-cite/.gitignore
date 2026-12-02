@@ -1,0 +1,15 @@
+/assets/
+/application/data/
+/application/inference_data/
+/.venv/
+/site.local.json
+/compose.local.yaml
+/.env
+__pycache__/
+*.py[cod]
+*.mbtiles
+*.geojson
+*.npz
+*.npy
+*.pt
+*.pth

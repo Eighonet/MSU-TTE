@@ -1,0 +1,9 @@
+-r requirements-inference.txt
+torch>=2.1
+torchvision
+lightning
+omegaconf
+numba
+scikit-learn
+pillow
+tzdata

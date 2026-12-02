@@ -1,0 +1,16 @@
+name: gif-tte-cite
+
+services:
+  web:
+    build: .
+    ports:
+      - target: 5100
+        published: "${GIF_WEB_PORT:-5100}"
+        host_ip: "${GIF_BIND_HOST:-127.0.0.1}"
+    volumes:
+      - type: bind
+        source: "${GIF_ASSETS_HOST_DIR:-./assets}"
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false
