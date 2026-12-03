@@ -1,4 +1,4 @@
-# gif-tte-cite
+# gif-tte-site
 
 The site runs GIF-TTE forecasts on the Python server. The repository includes the inference code for the unique2 checkpoints, including SubGNN, the route and tile encoders, and the model configuration. Each city checkpoint supplies the learned parameters. The site builds routes from the road network and uses the city bundle to align road IDs, load model inputs, and reproduce the time normalization.
 
