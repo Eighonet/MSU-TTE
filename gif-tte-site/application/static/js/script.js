@@ -238,17 +238,25 @@ function marker(point, letter, color) {
     if (!point) return;
     const [x, y] = toScreen(point);
     context.beginPath();
-    context.arc(x, y, 11, 0, Math.PI * 2);
+    context.arc(x, y, 11.5, 0, Math.PI * 2);
+    context.save();
+    context.shadowColor = 'rgba(16, 32, 52, .35)';
+    context.shadowBlur = 4;
+    context.shadowOffsetY = 1;
     context.fillStyle = color;
     context.fill();
+    context.restore();
     context.strokeStyle = '#fff';
     context.lineWidth = 2;
     context.stroke();
     context.fillStyle = '#fff';
-    context.font = 'bold 12px system-ui';
+    context.font = '650 12px system-ui, sans-serif';
     context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillText(letter, x, y);
+    context.textBaseline = 'alphabetic';
+    // Centre the letter's own outline, not its line box, so A and B sit in the middle of the disc.
+    const box = context.measureText(letter);
+    context.fillText(letter, x + (box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2,
+        y + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2);
 }
 
 function redraw() {
