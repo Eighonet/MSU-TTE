@@ -7,7 +7,6 @@
     --border: #dce4ed;
     --accent: #234fb4;
     --accent-light: #eaf1ff;
-    --shadow: 0 6px 22px #132b471c, 0 1px 3px #132b4714;
     color: var(--ink);
     background: #eeeee7;
 }
@@ -36,31 +35,9 @@ header {
 }
 
 h1 {
-    display: flex;
-    align-items: center;
-    gap: .65rem;
     margin: 0;
     font-size: 1.35rem;
     letter-spacing: -.025em;
-}
-
-h1::before {
-    content: "";
-    flex: 0 0 1.1rem;
-    height: 1.1rem;
-    background:
-        radial-gradient(circle, var(--accent) 55%, transparent 60%) bottom left / .46rem .46rem no-repeat,
-        radial-gradient(circle, var(--accent) 55%, transparent 60%) top right / .46rem .46rem no-repeat,
-        linear-gradient(135deg, transparent 46%, var(--accent) 47% 53%, transparent 54%);
-}
-
-h1 span {
-    padding-left: .65rem;
-    border-left: 1px solid var(--border);
-    color: var(--muted);
-    font-size: .78rem;
-    font-weight: 600;
-    letter-spacing: .02em;
 }
 
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
@@ -83,7 +60,7 @@ button:enabled:hover, select:hover { background: var(--accent-light); border-col
 button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #city { min-width: 6.5rem; }
-#clear { color: var(--muted); }
+#clear, #tile-grid { color: var(--muted); }
 
 main {
     min-height: 0;
@@ -98,9 +75,8 @@ main {
 .map-controls {
     position: absolute;
     border: 1px solid var(--border);
-    border-radius: .75rem;
+    border-radius: .5rem;
     background: var(--surface);
-    box-shadow: var(--shadow);
 }
 
 .route-panel {
@@ -112,8 +88,6 @@ main {
     background: var(--surface);
 }
 
-.panel-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .55rem; }
-.panel-header h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.035em; }
 .demo-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 #demo-route { color: var(--accent); background: var(--accent-light); border-color: #cfdcf4; font-weight: 650; }
 #recorded-trip { color: var(--accent); }
@@ -173,17 +147,18 @@ main {
 .selection-note { margin: .55rem 0 0; padding: .55rem .65rem; border-radius: .4rem; background: #eef4fb; color: #304762; font-size: .85rem; white-space: pre-line; }
 #tile-overlay { margin-top: .55rem; }
 #tile-overlay[aria-pressed="true"] { background: #eef4fb; border-color: #92a9c5; }
-#fit-route { margin-top: 1rem; width: 100%; }
 
 .map-controls {
     top: 1rem;
     right: 1rem;
     display: grid;
     gap: 0;
-    padding: .25rem;
+    padding: .1rem;
 }
 
 .map-controls button {
+    min-height: 2rem;
+    padding: .2rem .5rem;
     background: transparent;
     border-color: transparent;
 }

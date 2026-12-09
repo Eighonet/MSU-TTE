@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Routes · GIF-TTE</title>
+    <title>GIF-TTE Demo</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/map.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/insight.css') }}">
     <script defer src="{{ url_for('static', filename='js/vector-tile.js') }}"></script>
@@ -14,7 +14,7 @@
 </head>
 <body>
     <header>
-        <h1>Routes <span>GIF-TTE</span></h1>
+        <h1>GIF-TTE Demo</h1>
         <nav aria-label="Route controls">
             <label for="city">City</label>
             <select id="city">
@@ -23,7 +23,8 @@
                 {% endfor %}
             </select>
             <button id="compare" type="button" hidden>Compare models</button>
-            <button id="clear" type="button">Clear</button>
+            <button id="tile-grid" type="button" aria-pressed="false" disabled>Show tile grid</button>
+            <button id="clear" type="button">Clear path</button>
         </nav>
     </header>
     <main>
@@ -38,17 +39,11 @@
         <div id="panel-resize" role="separator" tabindex="0" aria-label="Forecast panel size"
              aria-controls="route-panel" aria-orientation="vertical" aria-valuemin="220" aria-valuemax="460" aria-valuenow="280"></div>
         <aside class="route-panel" id="route-panel" aria-labelledby="forecast-heading">
-            <div class="panel-header">
-                <h2 id="forecast-heading">GIF-TTE forecast</h2>
-            </div>
+            <h2 id="forecast-heading" class="sr-only">Forecast</h2>
             <div>
                 <p id="status" role="status">Loading the road map…</p>
                 <ul id="results" hidden></ul>
                 <section id="insight" aria-label="Route segments" hidden>
-                    <div class="insight-actions">
-                        <button type="button" id="tile-grid" aria-pressed="true">Hide tile grid</button>
-                        <button type="button" id="fit-route">Fit route</button>
-                    </div>
                     <div id="layer-control" class="layer-control" hidden>
                         <label for="layer">Map layer</label>
                         <select id="layer">
@@ -57,37 +52,35 @@
                             <option value="tile" hidden>Tile attention</option>
                         </select>
                     </div>
-                    <div id="insight-legend" class="time-legend" title="Compared with the route’s initial average speed" hidden>
-                        <span data-time-key="faster">Faster</span>
-                        <span data-time-key="base">Initial avg.</span>
-                        <span data-time-key="slower">Slower</span>
+                    <div id="insight-legend" class="colorbar" title="Grey is the route’s average speed" hidden>
+                        <span>Faster</span><i aria-hidden="true"></i><span>Slower</span>
+                    </div>
+                    <div id="attention-legend" class="colorbar" hidden>
+                        <span>Lower</span><i aria-hidden="true"></i><span>Higher</span>
                     </div>
                     <p id="tile-detail" class="tile-detail" hidden></p>
                     <ol id="segments" class="segment-list" aria-label="Numbered route segments"></ol>
                     <section id="departure-section" class="departure-section" hidden>
                         <div class="departure-day">
-                            <label for="departure-day">Departure day</label>
+                            <label for="departure-day">Departure</label>
                             <select id="departure-day">
-                                <option value="0">Monday</option>
-                                <option value="1">Tuesday</option>
-                                <option value="2">Wednesday</option>
-                                <option value="3">Thursday</option>
-                                <option value="4">Friday</option>
-                                <option value="5">Saturday</option>
-                                <option value="6">Sunday</option>
+                                <option value="0">Mon</option>
+                                <option value="1">Tue</option>
+                                <option value="2">Wed</option>
+                                <option value="3">Thu</option>
+                                <option value="4">Fri</option>
+                                <option value="5">Sat</option>
+                                <option value="6">Sun</option>
                             </select>
+                            <output id="departure-label" for="departure-day departure"></output>
                         </div>
-                        <label for="departure">Departure time</label>
-                        <output id="departure-label" for="departure-day departure"></output>
-                        <svg id="curve" viewBox="0 0 280 60" role="img" aria-label="Travel time forecast for the selected day"></svg>
-                        <input id="departure" type="range" min="0" max="47" step="1" value="0">
+                        <div class="departure-chart">
+                            <p id="curve-readout"></p>
+                            <svg id="curve" role="img" aria-label="Travel time forecast for the selected day"></svg>
+                            <input id="departure" class="sr-only" type="range" min="0" max="47" step="1" value="0" aria-label="Departure time">
+                        </div>
                         <p id="departure-status" role="status"></p>
                     </section>
-                    <footer class="layer-help" aria-label="About the map layers">
-                        <p><strong>Segment speed.</strong> Each segment’s speed compared with the route’s initial average.</p>
-                        <p><strong>Route attention.</strong> Darker, wider amber strokes mark higher route-token weights.</p>
-                        <p><strong>Tile attention.</strong> Darker blue tiles mark higher map-encoder attention.</p>
-                    </footer>
                 </section>
             </div>
         </aside>

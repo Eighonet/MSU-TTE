@@ -5,7 +5,7 @@ const statusText = document.querySelector('#status');
 const results = document.querySelector('#results');
 const canvas = document.querySelector('#map');
 const context = canvas.getContext('2d');
-const formatter = new Intl.NumberFormat('en-GB', {maximumFractionDigits: 1});
+const formatter = new Intl.NumberFormat('en-GB', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 
 const mercatorRadius = 6378137;
 const halfWorld = Math.PI * mercatorRadius;
@@ -434,7 +434,7 @@ function duration(value) {
 }
 
 function showTime(seconds, distance, source = 'gif_tte', reason) {
-    const labels = {gif_tte: 'Model estimate', gct_tte: 'GCT-TTE estimate', speed_limit: 'Speed-limit estimate'};
+    const labels = {gct_tte: 'GCT-TTE estimate', speed_limit: 'Speed-limit estimate'};
     const notes = {
         model_below_speed_limit: 'The GCT-TTE estimate is below the speed-limit estimate.',
         missing_tile: 'Model tile coverage is incomplete for this route.',
@@ -446,9 +446,11 @@ function showTime(seconds, distance, source = 'gif_tte', reason) {
     const timeLabel = document.createElement('strong');
     timeLabel.className = 'route-time';
     timeLabel.textContent = Number.isFinite(seconds) ? duration(seconds) : 'Time unavailable';
-    const details = [labels[source] || 'Travel time'];
+    // The model's own estimate needs no label; a fallback estimate says what it is.
+    const details = source === 'gif_tte' ? [] : [labels[source] || 'Travel time'];
     if (Number.isFinite(distance)) {
-        details.push(' · ', distance < 1000 ? Math.round(distance) + ' m' : formatter.format(distance / 1000) + ' km');
+        if (details.length) details.push(' · ');
+        details.push(distance < 1000 ? Math.round(distance) + ' m' : formatter.format(distance / 1000) + ' km');
     }
     statusText.replaceChildren(...details, timeLabel);
     if (reason) {
@@ -596,7 +598,10 @@ canvas.addEventListener('keydown', (event) => {
 selector.addEventListener('change', loadCity);
 document.querySelector('#zoom-in').addEventListener('click', () => zoom(1.4));
 document.querySelector('#zoom-out').addEventListener('click', () => zoom(1 / 1.4));
-document.querySelector('#fit').addEventListener('click', fit);
+document.querySelector('#fit').addEventListener('click', () => {
+    const line = routes.flatMap((route) => route.line);
+    if (line.length > 1) fitLine(line); else fit();
+});
 document.querySelector('#clear').addEventListener('click', () => {
     if (!mapReady) return;
     clearSelection();

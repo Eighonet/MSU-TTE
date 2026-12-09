@@ -11,9 +11,14 @@ const insight = (() => {
     const departureLabel = document.querySelector('#departure-label');
     const departureStatus = document.querySelector('#departure-status');
     const tileDetail = document.querySelector('#tile-detail');
-    const timeColors = {faster: [48, 185, 154], slower: [172, 61, 19]};
+    const attentionLegend = document.querySelector('#attention-legend');
+    const readout = document.querySelector('#curve-readout');
+    const timeColors = {faster: [48, 185, 154], average: [112, 124, 140], slower: [172, 61, 19]};
+    const attentionRamps = {pool: [[240, 180, 69], [132, 69, 3]], tile: [[136, 203, 249], [21, 70, 127]]};
     let state, controller, timer;
-    let showGrid = true;
+    let showGrid = false;
+    let press = null, hoverIndex = null; // pointer held on the day curve; slot under the pointer
+    let keyboardMode = false; // the last input was a key press: the curve shows its focus ring and readout
     let selected = -1;
     let selectedTile;
     let hoveredCard = -1;
@@ -89,6 +94,7 @@ const insight = (() => {
             return crossed.get(middle.join()) || crossed.values().next().value || middle;
         });
         panel.hidden = false;
+        gridButton.disabled = false;
         list.replaceChildren();
         pieces.forEach((_, index) => {
             const item = document.createElement('li');
@@ -186,14 +192,13 @@ const insight = (() => {
         if (routeAttention || layer.value === 'tile') {
             const values = routeAttention ? state.pieces.map(({pool_attention}) => pool_attention) :
                 state.pieces.map((piece, i) => scores.get((piece.tile || state.segmentTiles[i]).join()));
-            const [low, high] = routeAttention ? [[240, 180, 69], [132, 69, 3]] : [[136, 203, 249], [21, 70, 127]];
+            const [low, high] = attentionRamps[layer.value];
             return normalizeAttention(values).map((strength) => strength === null ? neutral : ({
                 color: ramp(low, high, strength), ink: strength < (routeAttention ? .67 : .56) ? '#15203a' : '#fff',
                 width: 4.5 + 3 * strength,
             }));
         }
         if (layer.value !== 'time' || !state.baselineSpeed) return state.pieces.map(() => neutral);
-        const blue = routeColor.match(/[\da-f]{2}/gi).map((hex) => Number.parseInt(hex, 16));
         const differences = speedDifferences(state.pieces, state.baselineSpeed);
         const ranges = speedRanges(differences);
         return differences.map((difference) => {
@@ -203,7 +208,7 @@ const insight = (() => {
             const range = Math.max(ranges[direction], state.speedRanges[direction]);
             const strength = (Math.abs(difference) / range) ** .65;
             return {
-                color: ramp(blue, timeColors[direction], strength),
+                color: ramp(timeColors.average, timeColors[direction], strength),
                 ink: faster && strength > .55 ? '#092d29' : '#fff', width: 5,
             };
         });
@@ -223,24 +228,28 @@ const insight = (() => {
         if (layer.selectedOptions[0]?.disabled) layer.value = 'time';
         document.querySelector('#layer-control').hidden = !Object.values(layers).some(Boolean);
         document.querySelector('#insight-legend').hidden = !state.baselineSpeed || layer.value !== 'time';
+        const colors = attentionRamps[layer.value];
+        attentionLegend.hidden = !colors;
+        if (colors) attentionLegend.style.setProperty('--stops', colors.map(rgb).join(', '));
         const scores = new Map((model?.tiles || []).map(({tile, attention}) => [tile.join(), attention]));
         state.styles = segmentStyles(scores);
+        const unit = layer.value === 'time' ? '' : ' ' + layer.selectedOptions[0].textContent.toLowerCase();
         state.pieces.forEach((piece, index) => {
             const button = list.children[index].firstElementChild;
-            const label = `Segment ${index + 1}`;
-            let description = Number.isFinite(piece.seconds) ? `${Math.round(piece.seconds)}\u00a0s` : '';
-            if (Number.isFinite(piece.speed_kmh)) description += ` · ${formatter.format(piece.speed_kmh)}\u00a0km/h`;
-            if (layer.value === 'pool') description = percent(piece.pool_attention) + ' attention';
-            if (layer.value === 'tile') {
-                const attention = scores.get((piece.tile || state.segmentTiles[index]).join());
-                if (Number.isFinite(attention)) description = percent(attention) + ' tile attention';
-            }
+            let values = [Number.isFinite(piece.seconds) ? `${Math.round(piece.seconds)}\u00a0s` : '',
+                Number.isFinite(piece.speed_kmh) ? `${formatter.format(piece.speed_kmh)}\u00a0km/h` : ''];
+            if (layer.value === 'pool') values = [percent(piece.pool_attention)];
+            if (layer.value === 'tile') values = [percent(scores.get((piece.tile || state.segmentTiles[index]).join()))];
             const {color, ink} = state.styles[index];
             button.style.setProperty('--indicator-color', color);
             button.style.setProperty('--indicator-ink', ink);
-            button.setAttribute('aria-label', [label, description].filter(Boolean).join(', '));
-            button.lastElementChild.textContent = description || label;
-            button.title = label;
+            const spoken = values.filter(Boolean).join(', ');
+            button.setAttribute('aria-label', `Segment ${index + 1}` + (spoken ? `, ${spoken}${unit}` : ''));
+            button.lastElementChild.replaceChildren(...values.map((text) => {
+                const span = document.createElement('span');
+                span.textContent = text || '–';
+                return span;
+            }));
         });
         showTileDetail();
         redraw();
@@ -356,7 +365,7 @@ const insight = (() => {
         const highlightedTile = hoveredCard >= 0 ? state.segmentTiles[hoveredCard] : selectedTile;
         const tile = state.tiles.get(hoveredTile) || (highlightedTile && state.tiles.get(highlightedTile.join()));
         const rect = tile && tileRect(tile);
-        if (showGrid && rect) {
+        if ((showGrid || layer.value === 'tile') && rect) {
             ctx.lineWidth = 2;
             ctx.strokeStyle = routeColor;
             ctx.strokeRect(...rect);
@@ -381,34 +390,103 @@ const insight = (() => {
         return true;
     }
 
+    function hhmm(minutes) {
+        return [Math.floor(minutes / 60), minutes % 60].map((value) => String(value).padStart(2, '0')).join(':');
+    }
+
+    // The day curve is also the departure control: one point per half hour from local midnight.
+    // It is drawn in CSS pixels, so a pointer position maps straight onto a slot at any panel width.
+    // The line above it reads out the day's range, or the travel time under the pointer.
     function drawCurve() {
         curve.replaceChildren();
-        const daily = state.curves.get(weekday.value);
-        const offset = Number(slider.value) * state.step;
-        const hhmm = [Math.floor(offset / 60), offset % 60].map((value) => String(value).padStart(2, '0')).join(':');
-        const clock = daily ? new Intl.DateTimeFormat('en-GB', {
-            weekday: 'short', day: 'numeric', month: 'short',
-            hour: '2-digit', minute: '2-digit', timeZone: city.timezone,
-        }).format((daily.start + offset * 60) * 1000) : `${weekday.selectedOptions[0].textContent} ${hhmm}`;
-        departureLabel.textContent = clock;
-        slider.setAttribute('aria-valuetext', clock);
-        if (!daily) return;
-        const values = daily.values;
-        const finite = values.filter(Number.isFinite);
-        if (finite.length < 2) return;
-        const min = Math.min(...finite), max = Math.max(...finite);
-        const x = (index) => 5 + 270 * index / (values.length - 1);
-        const y = (value) => max === min ? 30 : 54 - 48 * (value - min) / (max - min);
-        const point = (tag, cls, attrs) => {
+        readout.replaceChildren();
+        if (!state) return;
+        const index = Number(slider.value);
+        const step = state.step ?? 30;
+        const loaded = state.curves.get(weekday.value);
+        const value = loaded?.values[index];
+        const clock = loaded ? new Intl.DateTimeFormat('en-GB', {
+            day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: city.timezone,
+        }).format((loaded.start + index * step * 60) * 1000) : hhmm(index * step);
+        departureLabel.textContent = state.model ? clock : '';
+        slider.setAttribute('aria-valuetext', [`${weekday.selectedOptions[0]?.textContent ?? ''} ${clock}`.trim(),
+            Number.isFinite(value) ? duration(value) : ''].filter(Boolean).join(', '));
+        const {width, height} = curve.getBoundingClientRect();
+        if (!width) return;
+        curve.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        const slots = Number(slider.max) + 1;
+        const axis = Math.round(height - 20) + .5; // hour labels sit 8 px under the axis
+        const x = (slot) => width * slot / slots;
+        const add = (tag, cls, attrs, text) => {
             const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
             node.setAttribute('class', cls);
-            Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+            Object.entries(attrs).forEach(([key, attr]) => node.setAttribute(key, attr));
+            if (text) node.textContent = text;
             curve.append(node);
         };
-        const d = values.map((value, index) => Number.isFinite(value) ?
-            `${Number.isFinite(values[index - 1]) ? 'L' : 'M'}${x(index)} ${y(value)}` : '').join(' ');
-        point('path', 'curve-line', {d});
-        if (Number.isFinite(values[slider.value])) point('circle', 'marker-dot', {cx: x(slider.value), cy: y(values[slider.value]), r: 4});
+        for (const hour of [6, 12, 18]) {
+            const at = Math.round(x(hour * 60 / step)) + .5;
+            add('line', 'curve-grid', {x1: at, x2: at, y1: 0, y2: axis});
+            add('text', 'curve-hour', {x: at, y: axis + 16, 'text-anchor': 'middle'}, hhmm(hour * 60));
+        }
+        add('line', 'curve-axis', {x1: 0, x2: width, y1: axis, y2: axis});
+        // While another day loads, the previous curve stays in place, dimmed.
+        const daily = loaded || state.shownCurve;
+        const finite = daily?.values.filter(Number.isFinite) ?? [];
+        curve.classList.toggle('pending', !loaded);
+        if (finite.length < 2) return;
+        state.shownCurve = daily;
+        const values = daily.values;
+        const min = Math.min(...finite), max = Math.max(...finite);
+        const y = (level) => max === min ? axis / 2 : axis - 8 - (axis - 16) * (level - min) / (max - min);
+        const focused = keyboardMode && document.activeElement === slider;
+        const peeked = loaded ? hoverIndex ?? (focused ? index : null) : null;
+        const hovered = loaded && hoverIndex !== null && Number.isFinite(values[hoverIndex]);
+        if (hovered) {
+            const at = Math.round(x(hoverIndex)) + .5;
+            add('line', 'curve-hover', {x1: at, x2: at, y1: 0, y2: axis});
+        }
+        const marked = loaded && Number.isFinite(value);
+        if (marked) add('line', 'curve-stem', {x1: x(index), x2: x(index), y1: y(value), y2: axis});
+        const d = values.map((level, slot) => Number.isFinite(level) ?
+            `${Number.isFinite(values[slot - 1]) ? 'L' : 'M'}${x(slot).toFixed(1)} ${y(level).toFixed(1)}` : '').join(' ');
+        add('path', 'curve-line', {d});
+        if (hovered && hoverIndex !== index) add('circle', 'hover-dot', {cx: x(hoverIndex), cy: y(values[hoverIndex]), r: 4});
+        if (marked && focused) add('circle', 'marker-focus', {cx: x(index), cy: y(value), r: 8.5});
+        if (marked) add('circle', 'marker-dot', {cx: x(index), cy: y(value), r: 4.5});
+        if (!loaded) return;
+        const part = (tag, text) => {
+            const node = document.createElement(tag);
+            node.textContent = text;
+            return node;
+        };
+        if (peeked !== null && Number.isFinite(values[peeked])) {
+            readout.append('Travel time ', part('strong', duration(values[peeked])), ` at ${hhmm(peeked * step)}`);
+        } else if (duration(min) === duration(max)) {
+            readout.append('Travel time ', part('span', duration(min)));
+        } else {
+            readout.append('Travel time ', part('span', duration(min)), ' \u2013 ', part('span', duration(max)));
+        }
+    }
+
+    function slotAt(clientX) {
+        const box = curve.getBoundingClientRect();
+        const slots = Number(slider.max) + 1;
+        const slot = Math.round((clientX - box.left) / box.width * slots);
+        return Math.max(0, Math.min(slots - 1, slot));
+    }
+
+    function scrub(clientX) {
+        hoverIndex = slotAt(clientX);
+        if (String(hoverIndex) === slider.value) return drawCurve();
+        slider.value = hoverIndex;
+        changeDeparture(140);
+    }
+
+    function peek(slot) {
+        if (slot === hoverIndex) return;
+        hoverIndex = slot;
+        drawCurve();
     }
 
     function requestForecast(selection, delay = 0) {
@@ -464,19 +542,21 @@ const insight = (() => {
         hoveredTile = '';
         canvas.classList.remove('tile-hover');
         slider.value = 0;
+        press = hoverIndex = null;
         curve.replaceChildren();
+        readout.replaceChildren();
         departureLabel.textContent = '';
         departureStatus.textContent = '';
         layer.value = 'time';
         departureSection.hidden = true;
         panel.hidden = true;
+        gridButton.disabled = true;
     }
 
     function init() {
-        const palette = {faster: rgb(timeColors.faster), slower: rgb(timeColors.slower), base: routeColor};
-        document.querySelectorAll('[data-time-key]').forEach((swatch) => {
-            swatch.style.setProperty('--swatch', palette[swatch.dataset.timeKey]);
-        });
+        // Segment colours run continuously from the average (grey) to the fastest and slowest segments.
+        document.querySelector('#insight-legend').style.setProperty('--stops',
+            [timeColors.faster, timeColors.average, timeColors.slower].map(rgb).join(', '));
         gridButton.addEventListener('click', () => {
             showGrid = !showGrid;
             gridButton.setAttribute('aria-pressed', showGrid);
@@ -484,10 +564,45 @@ const insight = (() => {
             if (!showGrid) hover([Infinity, Infinity]);
             redraw();
         });
-        document.querySelector('#fit-route').addEventListener('click', () => fitLine(state.line));
         layer.addEventListener('change', render);
         weekday.addEventListener('change', () => changeDeparture(0));
         slider.addEventListener('input', () => changeDeparture(140));
+        document.addEventListener('keydown', () => { keyboardMode = true; }, true);
+        document.addEventListener('pointerdown', () => { keyboardMode = false; }, true);
+        slider.addEventListener('focus', drawCurve);
+        slider.addEventListener('blur', drawCurve);
+        // Mouse: press, drag and hover. Touch: tap or drag sideways; a vertical swipe still scrolls the panel.
+        curve.addEventListener('pointerdown', (event) => {
+            if (slider.disabled || !state?.model || event.button !== 0) return;
+            press = {id: event.pointerId, x: event.clientX, dragging: event.pointerType === 'mouse'};
+            curve.setPointerCapture(event.pointerId);
+            if (event.pointerType === 'mouse') scrub(event.clientX);
+        });
+        curve.addEventListener('pointermove', (event) => {
+            if (press?.id === event.pointerId) {
+                press.dragging ||= Math.abs(event.clientX - press.x) > 6;
+                if (press.dragging) scrub(event.clientX);
+            } else if (!press && event.pointerType === 'mouse') {
+                peek(slider.disabled || !state?.model ? null : slotAt(event.clientX));
+            }
+        });
+        curve.addEventListener('pointerup', (event) => {
+            if (press?.id !== event.pointerId) return;
+            if (!press.dragging) scrub(event.clientX);
+            press = null;
+            if (event.pointerType === 'mouse') slider.focus({preventScroll: true}); // arrow keys go on from here
+            else peek(null);
+        });
+        curve.addEventListener('pointercancel', () => {
+            press = null;
+            peek(null);
+        });
+        curve.addEventListener('pointerleave', (event) => {
+            if (!press && event.pointerType === 'mouse') peek(null);
+        });
+        new ResizeObserver(() => {
+            if (state && !departureSection.hidden) drawCurve();
+        }).observe(curve);
         const main = document.querySelector('main');
         const grip = document.querySelector('#panel-resize');
         const mobile = matchMedia('(max-width: 740px)');
